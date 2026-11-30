@@ -54,6 +54,7 @@
         }
 
         body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f4f7fc; }
+        html, body { max-width: 100%; }
 
         .leaflet-container {
             z-index: 1;
@@ -201,6 +202,30 @@
             color: #1769db;
         }
 
+        @media (max-width: 767px) {
+            body { overflow-x: hidden; }
+            main, main > * { min-width: 0; }
+            main .overflow-x-auto {
+                max-width: 100%;
+                -webkit-overflow-scrolling: touch;
+            }
+            main input:not([type="checkbox"]):not([type="radio"]),
+            main select,
+            main textarea {
+                max-width: 100%;
+                min-height: 42px;
+                font-size: 16px;
+            }
+            main input[type="checkbox"],
+            main input[type="radio"] {
+                min-height: 0;
+            }
+            main button,
+            main a {
+                -webkit-tap-highlight-color: transparent;
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
                 animation-duration: .01ms !important;
@@ -282,10 +307,36 @@
                         <span class="hidden h-8 w-px bg-slate-200 sm:block"></span>
                         <span class="hidden text-right sm:block"><span class="block max-w-[120px] truncate text-[10px] font-bold text-slate-800">{{ auth()->user()->name }}</span><span class="block text-[9px] capitalize text-slate-400">{{ auth()->user()->role }}</span></span>
                         <span class="flex h-8 w-8 items-center justify-center rounded-full bg-sky-100 text-[10px] font-extrabold text-sky-700">{{ $initials }}</span>
+                        <button id="mobile-menu-toggle" type="button" class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 md:hidden" aria-controls="mobile-navigation" aria-expanded="false" aria-label="Buka menu navigasi" onclick="toggleMobileNavigation()">
+                            <i id="mobile-menu-icon" class="fa-solid fa-bars"></i>
+                        </button>
                     </div>
                 </div>
+                <nav id="mobile-navigation" aria-label="Navigasi lengkap" class="hidden border-t border-slate-100 bg-white px-4 py-3 shadow-lg md:hidden">
+                    <div class="grid max-h-[65vh] grid-cols-2 gap-2 overflow-y-auto">
+                        <a href="{{ route('dashboard') }}" class="flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold {{ request()->routeIs('dashboard') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50' }}"><i class="fa-solid fa-gauge-high w-4 text-center"></i>Dashboard</a>
+                        <a href="{{ route('shipments.index') }}" class="flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold {{ request()->routeIs('shipments.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50' }}"><i class="fa-solid fa-boxes-stacked w-4 text-center"></i>{{ auth()->user()->isCustomer() ? 'My Shipments' : 'Shipments' }}</a>
+                        <a href="{{ route('tracking.index') }}" class="flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold {{ request()->routeIs('tracking.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50' }}"><i class="fa-solid fa-earth-americas w-4 text-center"></i>Live Tracking &amp; Map</a>
+                        <a href="{{ route('news.index') }}" class="flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold {{ request()->routeIs('news.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50' }}"><i class="fa-regular fa-newspaper w-4 text-center"></i>News &amp; Updates</a>
+                        <a href="{{ route('currency.index') }}" class="flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold {{ request()->routeIs('currency.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50' }}"><i class="fa-solid fa-money-bill-transfer w-4 text-center"></i>Currency Converter</a>
+                        <a href="{{ route('exceptions.index') }}" class="flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold {{ request()->routeIs('exceptions.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50' }}"><i class="fa-solid fa-triangle-exclamation w-4 text-center"></i>Exceptions</a>
+                        <a href="{{ route('reports.index') }}" class="flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold {{ request()->routeIs('reports.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50' }}"><i class="fa-solid fa-chart-pie w-4 text-center"></i>Analytics</a>
+                        <a href="{{ route('notifications.index') }}" class="flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold {{ request()->routeIs('notifications.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50' }}"><i class="fa-regular fa-bell w-4 text-center"></i>Notifications @if($unreadCount > 0)<span class="rounded-full bg-rose-500 px-1.5 py-0.5 text-[9px] text-white">{{ $unreadCount }}</span>@endif</a>
+                        <a href="{{ route('settings.edit') }}" class="flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold {{ request()->routeIs('settings.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50' }}"><i class="fa-solid fa-gear w-4 text-center"></i>Settings</a>
+                        @unless(auth()->user()->isCustomer())
+                        <a href="{{ route('carriers.index') }}" class="flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold {{ request()->routeIs('carriers.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50' }}"><i class="fa-solid fa-truck w-4 text-center"></i>Carriers</a>
+                        @endunless
+                        @if(auth()->user()->isAdmin())
+                        <a href="{{ route('audit-logs.index') }}" class="flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold {{ request()->routeIs('audit-logs.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50' }}"><i class="fa-solid fa-shield-halved w-4 text-center"></i>Audit Logs</a>
+                        @endif
+                        <form method="POST" action="{{ route('logout') }}" class="col-span-2 border-t border-slate-100 pt-2">
+                            @csrf
+                            <button type="submit" class="flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-arrow-right-from-bracket w-4 text-center"></i>Sign out</button>
+                        </form>
+                    </div>
+                </nav>
             </header>
-            <nav aria-label="Navigasi cepat" class="flex gap-2 overflow-x-auto px-4 pt-3 md:hidden">
+            <nav aria-label="Navigasi cepat" class="flex w-full min-w-0 max-w-full gap-2 overflow-x-auto px-4 pt-3 md:hidden">
                 <a href="{{ route('dashboard') }}" class="mobile-shortcut shrink-0 rounded-lg bg-white px-3 py-2 text-[10px] font-semibold text-slate-600 shadow-sm"><i class="fa-solid fa-gauge-high mr-1 text-sky-600"></i>Dashboard</a>
                 <a href="{{ route('shipments.index') }}" class="mobile-shortcut shrink-0 rounded-lg bg-white px-3 py-2 text-[10px] font-semibold text-slate-600 shadow-sm"><i class="fa-solid fa-boxes-stacked mr-1 text-sky-600"></i>Shipments</a>
                 <a href="{{ route('tracking.index') }}" class="mobile-shortcut shrink-0 rounded-lg bg-white px-3 py-2 text-[10px] font-semibold text-slate-600 shadow-sm"><i class="fa-solid fa-earth-americas mr-1 text-sky-600"></i>Map</a>
@@ -305,6 +356,32 @@
     </div>
     @else
         @yield('content')
+    @endauth
+
+    @auth
+    <script>
+        window.toggleMobileNavigation = function(forceClose = false) {
+            const menu = document.getElementById('mobile-navigation');
+            const toggle = document.getElementById('mobile-menu-toggle');
+            const icon = document.getElementById('mobile-menu-icon');
+            if (!menu || !toggle || !icon) return;
+
+            const shouldOpen = forceClose ? false : menu.classList.contains('hidden');
+            menu.classList.toggle('hidden', !shouldOpen);
+            toggle.setAttribute('aria-expanded', String(shouldOpen));
+            toggle.setAttribute('aria-label', shouldOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi');
+            icon.classList.toggle('fa-bars', !shouldOpen);
+            icon.classList.toggle('fa-xmark', shouldOpen);
+        };
+
+        document.querySelectorAll('#mobile-navigation a').forEach(link => {
+            link.addEventListener('click', () => window.toggleMobileNavigation(true));
+        });
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') window.toggleMobileNavigation(true);
+        });
+    </script>
     @endauth
 
     <!-- Global Notification Polling -->

@@ -162,7 +162,7 @@
 
             <!-- Bar Chart & Total Box -->
             <div class="flex items-end gap-3 mt-4">
-                <div class="flex-1 h-44 relative">
+                <div class="relative h-44 min-w-0 flex-1">
                     <canvas id="statusBarChart"></canvas>
                 </div>
                 <div class="bg-sky-50/70 border border-sky-100 rounded-xl p-3 text-center shrink-0 w-28">
@@ -180,9 +180,9 @@
             </div>
 
             <!-- Donut + Legend Layout -->
-            <div class="flex items-center justify-between gap-4 my-auto pt-2">
+            <div class="my-auto flex flex-col items-stretch justify-between gap-4 pt-2 sm:flex-row sm:items-center">
                 <!-- Donut Chart with Center Text Overlay -->
-                <div class="relative w-36 h-36 shrink-0 flex items-center justify-center">
+                <div class="relative flex h-36 w-36 shrink-0 items-center justify-center self-center sm:self-auto">
                     <canvas id="carrierDonutChart"></canvas>
                     <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
                         <span id="donut-avg-rate" class="text-lg font-extrabold text-slate-900 leading-none">{{ $delayRate }}%</span>
@@ -191,7 +191,7 @@
                 </div>
 
                 <!-- Carrier Legend List -->
-                <div class="flex-1 space-y-2.5 pr-2">
+                <div class="min-w-0 flex-1 space-y-2.5 pr-2">
                     @forelse($carrierChartData as $c)
                     <div class="flex items-center justify-between text-xs">
                         <div class="flex items-center gap-2 truncate">

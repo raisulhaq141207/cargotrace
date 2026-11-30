@@ -57,7 +57,7 @@
 
     <!-- Main World Map Canvas (Full Viewport Height) -->
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_290px]">
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden relative" style="height: calc(100vh - 220px); min-height: 480px;">
+        <div id="map-canvas-wrapper" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden relative" style="height: calc(100vh - 220px); min-height: 480px;">
             <!-- Leaflet Map Container -->
             <div id="worldMapCanvas" class="w-full h-full"></div>
 
@@ -249,6 +249,12 @@
         }
         #mapTypeMenu .map-type-label {
             font-size: 0.875rem;
+        }
+    }
+    @media (max-width: 767px) {
+        #map-canvas-wrapper {
+            height: 60svh !important;
+            min-height: 360px !important;
         }
     }
 </style>
