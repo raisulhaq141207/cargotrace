@@ -8,6 +8,8 @@ use App\Models\Shipment;
 use App\Models\TrackingEvent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class RealtimeLiveFeedTest extends TestCase
@@ -81,6 +83,118 @@ class RealtimeLiveFeedTest extends TestCase
             ]);
     }
 
+    public function test_authenticated_user_can_fetch_idr_currency_rates(): void
+    {
+        Cache::forget('currency.latest.v2.IDR');
+        Cache::forget('currency.latest.last-good.v2.IDR');
+        Http::fake([
+            'open.er-api.com/v6/latest/IDR' => Http::response([
+                'result' => 'success',
+                'base_code' => 'IDR',
+                'time_last_update_unix' => 1794268800,
+                'rates' => [
+                    'USD' => 0.000055,
+                    'EUR' => 0.000049,
+                    'SGD' => 0.000071,
+                    'JPY' => 0.00875,
+                    'GBP' => 0.000043,
+                ],
+            ]),
+        ]);
+
+        $response = $this->actingAs($this->admin)->getJson('/realtime/currency-rates');
+
+        $response->assertOk()
+            ->assertJsonPath('base', 'IDR')
+            ->assertJsonPath('date', gmdate('Y-m-d', 1794268800))
+            ->assertJsonPath('source', 'open.er-api.com')
+            ->assertJsonPath('rates.USD', 0.000055)
+            ->assertJsonPath('rates.SGD', 0.000071)
+            ->assertJsonPath('rates.EUR', 0.000049)
+            ->assertJsonPath('rates.JPY', 0.00875)
+            ->assertJsonPath('rates.GBP', 0.000043);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'open.er-api.com/v6/latest/IDR'));
+    }
+
+    public function test_currency_rate_service_failure_returns_a_clear_error(): void
+    {
+        Cache::forget('currency.latest.v2.IDR');
+        Cache::forget('currency.latest.last-good.v2.IDR');
+        Http::fake([
+            'open.er-api.com/*' => Http::response(['message' => 'Unavailable'], 503),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->getJson('/realtime/currency-rates')
+            ->assertStatus(503)
+            ->assertJsonPath('message', 'Exchange rates are temporarily unavailable. Please try again shortly.');
+    }
+
+    public function test_currency_rates_support_a_selectable_base_and_return_provider_currencies(): void
+    {
+        Cache::forget('currency.latest.v2.USD');
+        Cache::forget('currency.latest.last-good.v2.USD');
+        Http::fake([
+            'open.er-api.com/v6/latest/USD' => Http::response([
+                'result' => 'success',
+                'base_code' => 'USD',
+                'time_last_update_unix' => 1794268800,
+                'rates' => ['USD' => 1, 'EUR' => 0.92, 'IDR' => 15800, 'AED' => 3.67, 'CNY' => 7.1],
+            ]),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->getJson('/realtime/currency-rates?base=USD')
+            ->assertOk()
+            ->assertJsonPath('base', 'USD')
+            ->assertJsonPath('rates.EUR', 0.92)
+            ->assertJsonPath('rates.IDR', 15800)
+            ->assertJsonPath('rates.AED', 3.67);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'open.er-api.com/v6/latest/USD'));
+    }
+
+    public function test_currency_rates_reject_invalid_base_codes(): void
+    {
+        $this->actingAs($this->admin)
+            ->getJson('/realtime/currency-rates?base=USDD')
+            ->assertUnprocessable();
+    }
+
+    public function test_currency_rates_use_a_last_known_good_table_on_provider_failure(): void
+    {
+        Cache::forget('currency.latest.v2.SGD');
+        Cache::forget('currency.latest.last-good.v2.SGD');
+        Http::fakeSequence('open.er-api.com/v6/latest/SGD')
+            ->push([
+                'result' => 'success',
+                'base_code' => 'SGD',
+                'time_last_update_unix' => 1794268800,
+                'rates' => ['SGD' => 1, 'IDR' => 12000],
+            ])
+            ->push(['result' => 'error'], 503);
+
+        $this->actingAs($this->admin)->getJson('/realtime/currency-rates?base=SGD')->assertOk();
+        Cache::forget('currency.latest.v2.SGD');
+
+        $this->actingAs($this->admin)
+            ->getJson('/realtime/currency-rates?base=SGD')
+            ->assertOk()
+            ->assertJsonPath('stale', true)
+            ->assertJsonPath('rates.IDR', 12000);
+    }
+
+    public function test_currency_converter_page_is_available_to_authenticated_users(): void
+    {
+        $this->actingAs($this->admin)
+            ->get('/currency')
+            ->assertOk()
+            ->assertSee('International Currency Converter')
+            ->assertSee('currency-swap')
+            ->assertSee('currency-history');
+    }
+
     public function test_authenticated_user_can_poll_live_activity_feed(): void
     {
         $shipment = Shipment::create([
@@ -127,4 +241,3 @@ class RealtimeLiveFeedTest extends TestCase
         $response->assertUnauthorized();
     }
 }
-

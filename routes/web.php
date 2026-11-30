@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\AuditLogController;
+use App\Http\Controllers\Web\AccountSettingsController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\CarrierController;
 use App\Http\Controllers\Web\DashboardController;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', function () {
-    return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
+    return auth()->check() ? redirect()->route('dashboard') : view('welcome');
 });
 
 // Guest routes
@@ -38,6 +39,9 @@ Route::middleware('auth')->group(function () {
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::view('/currency', 'currency.index')->name('currency.index');
+    Route::get('/settings', [AccountSettingsController::class, 'edit'])->name('settings.edit');
+    Route::patch('/settings', [AccountSettingsController::class, 'update'])->name('settings.update');
 
     // Shipments
     Route::get('/shipments/export', [DashboardController::class, 'exportCsv'])->name('shipments.export');
@@ -87,8 +91,10 @@ Route::middleware('auth')->group(function () {
     // ── Real-Time Polling Endpoints ─────────────────────────────────────────
     Route::prefix('realtime')->name('realtime.')->group(function () {
         Route::get('/dashboard-stats',           [RealtimeController::class, 'dashboardStats'])->name('dashboard-stats');
+        Route::get('/currency-rates',            [RealtimeController::class, 'currencyRates'])->middleware('throttle:30,1')->name('currency-rates');
         Route::get('/shipment/{id}/tracking',    [RealtimeController::class, 'shipmentTracking'])->name('shipment-tracking');
         Route::get('/live-feed',                 [RealtimeController::class, 'liveFeed'])->name('live-feed');
-        Route::get('/news-feed',                 [RealtimeController::class, 'newsFeed'])->name('news-feed');
+        Route::get('/news-feed',                 [RealtimeController::class, 'newsFeed'])->middleware('throttle:30,1')->name('news-feed');
+        Route::post('/news-feed/refresh',        [RealtimeController::class, 'refreshNewsFeed'])->middleware('throttle:2,1')->name('news-feed.refresh');
     });
 });

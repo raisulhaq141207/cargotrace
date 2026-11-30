@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\News;
+use App\Services\NewsAggregatorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,28 +16,11 @@ class NewsController extends Controller
     /**
      * Display maritime news and industry advisories directory.
      */
-    public function index(Request $request): View
+    public function index(): View
     {
-        $query = News::published()->latest('published_at');
+        $categories = NewsAggregatorService::CATEGORIES;
 
-        if ($request->filled('category')) {
-            $query->where('category', $request->input('category'));
-        }
-
-        if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('summary', 'like', "%{$search}%")
-                  ->orWhere('content', 'like', "%{$search}%");
-            });
-        }
-
-        $breakingNews = News::published()->where('is_breaking', true)->latest('published_at')->first();
-        $newsList = $query->paginate(9)->withQueryString();
-        $categories = News::CATEGORIES;
-
-        return view('news.index', compact('newsList', 'breakingNews', 'categories'));
+        return view('news.index', compact('categories'));
     }
 
     /**
@@ -107,4 +91,3 @@ class NewsController extends Controller
         return redirect()->route('news.index')->with('success', 'Advisory deleted successfully.');
     }
 }
-

@@ -8,8 +8,9 @@
 
     <div class="flex items-center justify-between">
         <div>
-            <h1 class="text-xl font-bold tracking-tight text-slate-900">Publish Maritime Advisory</h1>
-            <p class="text-xs text-slate-400">Broadcast critical port, meteorological, or regulatory notices to operators and customers</p>
+            <p class="mb-1 text-[9px] font-bold uppercase tracking-[.16em] text-sky-700">Communications</p>
+            <h1 class="text-xl font-extrabold tracking-tight text-[#172f50]">Publish Advisory</h1>
+            <p class="text-xs text-slate-500">Share operational, weather, or regulatory notices with your network</p>
         </div>
         <a href="{{ route('news.index') }}" class="text-xs font-semibold text-slate-500 hover:text-slate-900 transition">
             Cancel
@@ -88,4 +89,3 @@
 
 </div>
 @endsection
-

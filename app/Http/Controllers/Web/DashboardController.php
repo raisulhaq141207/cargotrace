@@ -112,8 +112,23 @@ class DashboardController extends Controller
                 ];
             });
 
+        // Keep table filters separate from the dashboard-wide KPI summary.
+        $recentShipmentsQuery = clone $baseQuery;
+        if ($request->input('status') === 'DELAYED') {
+            $recentShipmentsQuery->where('is_delayed', true);
+        } elseif (in_array($request->input('status'), [
+            Shipment::STATUS_CREATED,
+            Shipment::STATUS_BOOKED,
+            Shipment::STATUS_PICKED_UP,
+            Shipment::STATUS_IN_TRANSIT,
+            Shipment::STATUS_DELIVERED,
+            Shipment::STATUS_CANCELLED,
+        ], true)) {
+            $recentShipmentsQuery->where('current_status', $request->input('status'));
+        }
+
         // Recent shipments table
-        $recentShipments = (clone $baseQuery)
+        $recentShipments = $recentShipmentsQuery
             ->with(['carrier', 'origin', 'destination', 'customer'])
             ->latest()
             ->take(8)

@@ -195,6 +195,10 @@ Historical tracking events are append-only. Adding a new tracking event:
 ### 4. Real-Time Visibility Engine & Maritime Simulator
 CargoTrace includes a native **Real-Time Polling & Activity Stream Engine** designed to provide dynamic live tracking without requiring heavy external WebSocket brokers:
 - **AJAX Auto-Refresh**: The Operations Dashboard polls `/realtime/dashboard-stats` every 5 seconds, updating KPI metric cards, Chart.js graphs, and recent shipment tables with animated micro-transitions without full page reload.
+- **Operations Workspace UI**: The authenticated app uses a responsive navy sidebar, shipment-wide search, role-aware navigation, compact shipment KPIs, and direct access to tracking, news, analytics, notifications, account settings, and the international currency converter.
+- **Marketing Landing Page**: The public homepage presents CargoTrace services, global route visuals, and links to registration/login; authenticated users are routed to their role-based dashboard.
+- **International Currency Converter**: The dashboard and `/currency` page convert between the currencies returned by the exchange-rate provider, including USD, EUR, GBP, JPY, IDR, SGD, AED, and more. Rates are fetched server-side, cached by base currency for one hour, and fall back to the last successful rate table during temporary outages. Set `EXCHANGE_RATE_API_KEY` to use the optional ExchangeRate-API provider; without it, CargoTrace uses the keyless open.er-api.com latest-rate endpoint.
+- **Live Advisory Feed**: The dashboard refreshes published maritime news and breaking advisories alongside shipment metrics.
 - **Live Activity Stream**: Tracks real-time GPS waypoint check-ins, container scans, and transit events across global sea corridors.
 - **Tracking Detail Auto-Sync**: The shipment tracking page polls `/realtime/shipment/{id}/tracking` every 8 seconds, automatically refreshing Leaflet.js waypoint markers and progress stages.
 - **Interactive Controls**: Users can pause/resume auto-refresh at any time using the dashboard live control pill.
@@ -213,6 +217,8 @@ CargoTrace includes a native **Real-Time Polling & Activity Stream Engine** desi
 CargoTrace incorporates an integrated **Maritime Operational Intelligence & Advisory System**:
 - **Topic Categorization**: Port Advisories, Severe Weather Alerts, IMO & Environmental Regulations, Carrier Surcharges (BAF/LSF), and Trade Lane Intelligence.
 - **Breaking Alert Ticker**: Dynamic banner highlighting urgent navigational advisories across the Operations Dashboard.
+- **Global Multi-Source News**: A server-side `NewsAggregatorService` polls configured publisher RSS/Atom feeds (BBC, The Guardian, Deutsche Welle, France 24, FreightWaves, gCaptain, and Splash247), normalizes and deduplicates stories, and classifies logistics topics. Individual source failures do not block healthy feeds.
+- **Live News Polling**: News pages poll the cached feed every 60 seconds; publishers are refreshed no more often than every 10 minutes. A manual refresh, source status, last-updated time, search, category/source/region filters, and pagination are provided. Authenticated API endpoints are available under `/api/news`.
 - **Role-Based Publishing**: Logistics Operators and Administrators can draft and broadcast advisories directly via web UI.
 - **Search & Filter**: Real-time multi-category search and slug-based routing for bookmarking and distribution.
 
@@ -221,7 +227,8 @@ CargoTrace incorporates an integrated **Maritime Operational Intelligence & Advi
 ## 6. Map & External Weather API Integration
 
 ### Geospatial Mapping (Leaflet.js + OpenStreetMap)
-- Rendered on the shipment detail page (`/shipments/{id}`).
+- Rendered on the operations dashboard, global tracking page (`/tracking`), and shipment detail page (`/shipments/{id}`).
+- The global tracking page opens on the OpenStreetMap standard layer and also offers Carto light and dark map layers.
 - Visualizes origin marker (Green), waypoint checkpoints (Blue / Orange for exceptions), and destination port (Purple).
 - Dashed polyline automatically traces the multimodal voyage path and fits the viewport bounding box.
 - Interactive popups display milestone name, timestamp, current weather, and handling notes.

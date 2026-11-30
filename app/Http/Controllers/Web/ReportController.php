@@ -58,14 +58,20 @@ class ReportController extends Controller
                 ];
             });
 
-        // Exception categories breakdown
-        $exceptionBreakdown = ShipmentException::select('exception_type', DB::raw('count(*) as count'))
+        // Keep customer report breakdowns limited to their own shipments.
+        $exceptionsQuery = ShipmentException::query();
+        if ($user->isCustomer()) {
+            $exceptionsQuery->whereHas('shipment', fn($q) => $q->where('customer_id', $user->id));
+        }
+
+        $exceptionBreakdown = $exceptionsQuery->select('exception_type', DB::raw('count(*) as count'))
             ->groupBy('exception_type')
             ->pluck('count', 'exception_type')
             ->toArray();
 
         return view('reports.index', compact(
             'totalShipments',
+            'delayedCount',
             'deliveredCount',
             'totalWeight',
             'onTimeRate',
@@ -75,4 +81,3 @@ class ReportController extends Controller
         ));
     }
 }
-

@@ -54,7 +54,7 @@
             </div>
 
             <!-- Title -->
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-snug">
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-[#172f50] tracking-tight leading-snug">
                 {{ $article->title }}
             </h1>
 
@@ -106,4 +106,3 @@
 
 </div>
 @endsection
-

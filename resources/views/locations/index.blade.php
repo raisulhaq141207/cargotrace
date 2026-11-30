@@ -8,8 +8,9 @@
 
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">Hubs, Ports &amp; Terminals</h1>
-            <p class="text-sm text-slate-500">Global geocoded freight transfer nodes and waypoints</p>
+            <p class="mb-1 text-[9px] font-bold uppercase tracking-[.16em] text-sky-700">Network directory</p>
+            <h1 class="text-2xl font-extrabold tracking-tight text-[#172f50]">Hubs &amp; Ports</h1>
+            <p class="text-xs text-slate-500">Manage geocoded freight terminals, ports, and transfer locations</p>
         </div>
 
         @if(auth()->user()->isAdmin())
@@ -160,4 +161,3 @@
 @endif
 
 @endsection
-

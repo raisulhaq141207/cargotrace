@@ -7,8 +7,9 @@
 
     <div class="flex items-center justify-between">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">Create New Shipment</h1>
-            <p class="text-sm text-slate-500">Register freight booking, carrier, route milestones and cargo manifest.</p>
+            <p class="mb-1 text-[9px] font-bold uppercase tracking-[.16em] text-sky-700">Shipment management</p>
+            <h1 class="text-2xl font-extrabold tracking-tight text-[#172f50]">Create Shipment</h1>
+            <p class="text-xs text-slate-500">Set the customer, route, schedule, and cargo details.</p>
         </div>
         <a href="{{ route('shipments.index') }}" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
             <i class="fa-solid fa-arrow-left mr-1"></i> Back
@@ -253,4 +254,3 @@
     }
 </script>
 @endsection
-

@@ -8,10 +8,17 @@ use App\Models\Notification;
 use App\Models\Shipment;
 use App\Models\ShipmentException;
 use App\Models\TrackingEvent;
+use App\Services\CurrencyRateService;
+use App\Services\NewsAggregatorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
+use UnexpectedValueException;
 
 /**
  * RealtimeController — provides JSON polling endpoints for live dashboard
@@ -20,6 +27,85 @@ use Illuminate\Support\Facades\DB;
  */
 class RealtimeController extends Controller
 {
+    /**
+     * GET /realtime/currency-rates
+     * Returns latest available rates for a validated ISO currency base.
+     */
+    public function currencyRates(Request $request, CurrencyRateService $currencyRates): JsonResponse
+    {
+        try {
+            $validated = $request->validate([
+                'base' => ['nullable', 'string', 'regex:/^[A-Za-z]{3}$/'],
+                'refresh' => ['nullable', 'boolean'],
+            ]);
+
+            return response()->json($currencyRates->latest(
+                strtoupper($validated['base'] ?? 'IDR'),
+                $request->boolean('refresh')
+            ));
+        } catch (ConnectionException|RequestException|UnexpectedValueException $exception) {
+            Log::warning('Unable to retrieve reference currency rates.', [
+                'exception' => $exception::class,
+            ]);
+
+            return response()->json([
+                'message' => 'Exchange rates are temporarily unavailable. Please try again shortly.',
+            ], 503);
+        }
+    }
+
+    /**
+     * Refresh the shared news snapshot, subject to a global cooldown.
+     */
+    public function refreshNewsFeed(Request $request, NewsAggregatorService $news): JsonResponse
+    {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:160'],
+            'category' => ['nullable', 'string', 'max:60'],
+            'source' => ['nullable', 'string', 'max:100'],
+            'region' => ['nullable', 'string', 'max:100'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'sort' => ['nullable', 'in:latest,oldest'],
+            'breaking' => ['nullable', 'boolean'],
+        ]);
+
+        if (!Cache::add('news-aggregator.manual-refresh-lock', true, now()->addMinutes(10))) {
+            return response()->json([
+                'source' => 'CargoTrace Global News',
+                ...$news->latest([...$validated, 'breaking' => $request->boolean('breaking')]),
+            ])->header('Cache-Control', 'private, max-age=60');
+        }
+
+        return response()->json([
+            'source' => 'CargoTrace Global News',
+            ...$news->latest([...$validated, 'breaking' => $request->boolean('breaking')], true),
+        ])->header('Cache-Control', 'private, max-age=60');
+    }
+
+    /**
+     * GET /realtime/news-feed
+     * Returns filtered articles from the cached multi-publisher global news snapshot.
+     */
+    public function newsFeed(Request $request, NewsAggregatorService $news): JsonResponse
+    {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:160'],
+            'category' => ['nullable', 'string', 'max:60'],
+            'source' => ['nullable', 'string', 'max:100'],
+            'region' => ['nullable', 'string', 'max:100'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'sort' => ['nullable', 'in:latest,oldest'],
+            'breaking' => ['nullable', 'boolean'],
+        ]);
+
+        return response()->json([
+            'source' => 'CargoTrace Global News',
+            ...$news->latest([...$validated, 'breaking' => $request->boolean('breaking')]),
+        ])->header('Cache-Control', 'private, max-age=60');
+    }
+
     /**
      * GET /realtime/dashboard-stats
      * Returns all KPI numbers + recent shipments + open exceptions as JSON.
@@ -240,46 +326,4 @@ class RealtimeController extends Controller
         ]);
     }
 
-    /**
-     * GET /realtime/news-feed
-     * Returns the latest published maritime advisories for live auto-polling.
-     */
-    public function newsFeed(Request $request): JsonResponse
-    {
-        $query = News::published()->latest('published_at');
-
-        if ($request->filled('category')) {
-            $query->where('category', $request->input('category'));
-        }
-
-        $breaking = News::published()->where('is_breaking', true)->latest('published_at')->first();
-        $articles = $query->take(12)->get()->map(fn($item) => [
-            'id'             => $item->id,
-            'title'          => $item->title,
-            'slug'           => $item->slug,
-            'category'       => $item->category,
-            'category_label' => $item->category_label,
-            'summary'        => $item->summary,
-            'image_url'      => $item->image_url,
-            'is_breaking'    => (bool) $item->is_breaking,
-            'published_at'   => $item->published_at->format('M d, Y'),
-            'time_ago'       => $item->published_at->diffForHumans(),
-            'reading_time'   => max(1, ceil(str_word_count($item->content) / 200)),
-            'url'            => route('news.show', $item->slug),
-        ]);
-
-        return response()->json([
-            'timestamp'     => now()->toIso8601String(),
-            'count'         => $articles->count(),
-            'breaking_news' => $breaking ? [
-                'id'      => $breaking->id,
-                'title'   => $breaking->title,
-                'slug'    => $breaking->slug,
-                'summary' => $breaking->summary,
-                'url'     => route('news.show', $breaking->slug),
-            ] : null,
-            'articles'      => $articles,
-        ]);
-    }
 }
-

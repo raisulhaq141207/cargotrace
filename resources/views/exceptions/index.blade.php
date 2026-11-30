@@ -9,8 +9,9 @@
     <!-- Header & Action Summary -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <h1 class="text-xl font-bold tracking-tight text-slate-900">Operational Exceptions &amp; Incident Log</h1>
-            <p class="text-xs text-slate-400">Monitor active port congestion, customs inspections, weather disruptions &amp; delay incidents</p>
+            <p class="mb-1 text-[9px] font-bold uppercase tracking-[.16em] text-sky-700">Operations control</p>
+            <h1 class="text-xl font-extrabold tracking-tight text-[#172f50]">Exceptions &amp; Incidents</h1>
+            <p class="text-xs text-slate-500">Monitor active disruptions, assess severity, and review resolutions</p>
         </div>
         <div class="flex items-center gap-2">
             <span class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold">
@@ -168,4 +169,3 @@
     }
 </script>
 @endsection
-

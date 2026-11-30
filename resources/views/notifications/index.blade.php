@@ -8,8 +8,9 @@
 
     <div class="flex items-center justify-between">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">Notifications</h1>
-            <p class="text-sm text-slate-500">Real-time alerts for ETA changes, status transitions, and exceptions.</p>
+            <p class="mb-1 text-[9px] font-bold uppercase tracking-[.16em] text-sky-700">Activity center</p>
+            <h1 class="text-2xl font-extrabold tracking-tight text-[#172f50]">Notifications</h1>
+            <p class="text-xs text-slate-500">Real-time alerts for ETA changes, shipment updates, and exceptions.</p>
         </div>
 
         <form method="POST" action="{{ route('notifications.read-all') }}">
@@ -68,4 +69,3 @@
 
 </div>
 @endsection
-

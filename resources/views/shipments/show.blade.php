@@ -10,8 +10,9 @@
     <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
+                <p class="mb-1 text-[9px] font-bold uppercase tracking-[.16em] text-sky-700">Shipment tracking</p>
                 <div class="flex items-center gap-3">
-                    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2">
+                    <h1 class="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-[#172f50]">
                         <span>#{{ $shipment->shipment_number }}</span>
                     </h1>
                     
@@ -48,6 +49,19 @@
                     <span>•</span>
                     <span><i class="fa-solid fa-box text-slate-400 mr-1"></i> {{ $shipment->cargo_type }} ({{ number_format($shipment->weight, 0) }} kg)</span>
                 </p>
+
+                <div class="mt-4 inline-flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-2.5">
+                    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-blue-600 shadow-sm"><i class="fa-regular fa-clock"></i></span>
+                    <div>
+                        <p class="text-[9px] font-bold uppercase tracking-wider text-blue-700">Estimated arrival</p>
+                        <p class="text-xs font-extrabold text-[#172f50]">{{ ($shipment->estimated_arrival ?? $shipment->expected_arrival)->format('M d, Y · H:i') }}</p>
+                    </div>
+                    <span class="hidden h-7 border-l border-blue-200 sm:block"></span>
+                    <div class="hidden sm:block">
+                        <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Destination</p>
+                        <p class="text-xs font-bold text-slate-700">{{ $shipment->destination?->city ?? 'Pending' }}</p>
+                    </div>
+                </div>
             </div>
 
             <!-- Actions buttons -->
@@ -644,4 +658,3 @@
     });
 </script>
 @endpush
-

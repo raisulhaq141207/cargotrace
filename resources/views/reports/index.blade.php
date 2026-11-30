@@ -9,15 +9,16 @@
     <!-- Top Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <h1 class="text-xl font-bold tracking-tight text-slate-900">Fleet Analytics &amp; Performance Reports</h1>
-            <p class="text-xs text-slate-400">Reliability scorecards, trade corridor analysis &amp; on-time fulfillment metrics</p>
+            <p class="mb-1 text-[9px] font-bold uppercase tracking-[.16em] text-sky-700">Performance overview</p>
+            <h1 class="text-xl font-extrabold tracking-tight text-[#172f50]">Fleet Analytics</h1>
+            <p class="text-xs text-slate-500">Carrier reliability, delivery performance, and operational exceptions</p>
         </div>
         <div class="flex items-center gap-2">
             <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition flex items-center gap-1.5 shadow-sm">
                 <i class="fa-solid fa-print text-slate-400"></i>
                 <span>Print Report</span>
             </button>
-            <a href="{{ route('shipments.export') }}" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-md shadow-sky-500/20 transition flex items-center gap-1.5">
+            <a href="{{ route('shipments.export') }}" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-md shadow-blue-500/20 transition flex items-center gap-1.5">
                 <i class="fa-solid fa-download text-xs"></i>
                 <span>Export CSV Data</span>
             </a>
@@ -46,6 +47,30 @@
             <div class="text-3xl font-extrabold text-sky-600 mt-2">{{ number_format($totalWeight) }} kg</div>
             <div class="text-[10px] text-slate-400 mt-1">Multimodal containerized freight</div>
         </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(220px,.8fr)]">
+        <section class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+            <div class="mb-4">
+                <h2 class="text-sm font-extrabold text-[#172f50]">Carrier performance</h2>
+                <p class="text-[10px] text-slate-400">On-time fulfillment rate by logistics partner</p>
+            </div>
+            <div class="h-52">
+                <canvas id="carrier-performance-chart" aria-label="Carrier on-time performance chart"></canvas>
+            </div>
+        </section>
+        <section class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+            <h2 class="text-sm font-extrabold text-[#172f50]">Shipment status</h2>
+            <p class="mb-2 text-[10px] text-slate-400">On schedule compared with delayed shipments</p>
+            <div class="relative mx-auto h-44 max-w-[220px]">
+                <canvas id="shipment-status-chart" aria-label="On-schedule and delayed shipment chart"></canvas>
+            </div>
+            <div class="mt-2 text-center text-[10px] text-slate-500">
+                <span class="font-bold text-emerald-600">{{ $onTimeRate }}%</span> on schedule
+                <span class="mx-1 text-slate-300">·</span>
+                <span class="font-bold text-rose-600">{{ $delayedCount }}</span> delayed
+            </div>
+        </section>
     </div>
 
     <!-- Carrier Reliability Scorecard Table -->
@@ -156,3 +181,60 @@
 </div>
 @endsection
 
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof Chart === 'undefined') return;
+
+        const carriers = @json($carrierScorecard->take(6)->values());
+        const carrierCanvas = document.getElementById('carrier-performance-chart');
+        if (carrierCanvas) {
+            new Chart(carrierCanvas, {
+                type: 'bar',
+                data: {
+                    labels: carriers.map(carrier => carrier.name),
+                    datasets: [{
+                        data: carriers.map(carrier => carrier.pct),
+                        backgroundColor: '#3984e8',
+                        borderRadius: 6,
+                        maxBarThickness: 26
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: context => `${context.raw}% on time` } }
+                    },
+                    scales: {
+                        x: { min: 0, max: 100, grid: { color: '#edf2f8' }, ticks: { callback: value => `${value}%`, font: { size: 9 } } },
+                        y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        const statusCanvas = document.getElementById('shipment-status-chart');
+        if (statusCanvas) {
+            new Chart(statusCanvas, {
+                type: 'doughnut',
+                data: {
+                    labels: ['On schedule', 'Delayed'],
+                    datasets: [{
+                        data: [Math.max(0, {{ $totalShipments - $delayedCount }}), {{ $delayedCount }}],
+                        backgroundColor: ['#35b98a', '#f16e76'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    cutout: '76%',
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+    });
+</script>
+@endpush

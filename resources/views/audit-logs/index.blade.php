@@ -7,8 +7,9 @@
 <div class="space-y-6">
 
     <div>
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Security &amp; Audit Trail</h1>
-        <p class="text-sm text-slate-500">Immutable chronological log of all sensitive user actions and model mutations</p>
+        <p class="mb-1 text-[9px] font-bold uppercase tracking-[.16em] text-sky-700">Governance &amp; security</p>
+        <h1 class="text-2xl font-extrabold tracking-tight text-[#172f50]">Audit Trail</h1>
+        <p class="text-xs text-slate-500">Chronological record of sensitive user actions and data changes</p>
     </div>
 
     <!-- Audit Logs Table -->
@@ -105,4 +106,3 @@
 
 </div>
 @endsection
-

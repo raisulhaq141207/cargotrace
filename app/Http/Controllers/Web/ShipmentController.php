@@ -37,7 +37,18 @@ class ShipmentController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('shipment_number', 'like', "%{$search}%")
-                  ->orWhere('notes', 'like', "%{$search}%");
+                    ->orWhere('notes', 'like', "%{$search}%")
+                    ->orWhereHas('carrier', fn($carrier) => $carrier->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('origin', fn($origin) => $origin
+                        ->where('name', 'like', "%{$search}%")
+                        ->orWhere('code', 'like', "%{$search}%")
+                        ->orWhere('city', 'like', "%{$search}%")
+                        ->orWhere('country', 'like', "%{$search}%"))
+                    ->orWhereHas('destination', fn($destination) => $destination
+                        ->where('name', 'like', "%{$search}%")
+                        ->orWhere('code', 'like', "%{$search}%")
+                        ->orWhere('city', 'like', "%{$search}%")
+                        ->orWhere('country', 'like', "%{$search}%"));
             });
         }
 
@@ -169,4 +180,3 @@ class ShipmentController extends Controller
         }
     }
 }
-

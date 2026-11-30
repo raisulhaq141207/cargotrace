@@ -9,11 +9,12 @@
     <!-- Header & Action -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">Shipments Directory</h1>
-            <p class="text-sm text-slate-500">Manage and track your global multimodal freight shipments</p>
+            <p class="mb-1 text-[9px] font-bold uppercase tracking-[.16em] text-sky-700">Logistics operations</p>
+            <h1 class="text-2xl font-extrabold tracking-tight text-[#172f50]">Global Shipments</h1>
+            <p class="text-xs text-slate-500">Manage and track your global multimodal freight shipments</p>
         </div>
         @if(!auth()->user()->isCustomer())
-        <a href="{{ route('shipments.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-md shadow-blue-500/20 transition">
+        <a href="{{ route('shipments.create') }}" class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-md shadow-blue-500/20 transition">
             <i class="fa-solid fa-plus text-xs"></i>
             <span>Create New Shipment</span>
         </a>
@@ -83,7 +84,7 @@
     <!-- Shipments Table -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-100 text-left text-xs">
+            <table class="min-w-[900px] divide-y divide-slate-100 text-left text-xs">
                 <thead class="bg-slate-50/75 text-slate-500 uppercase tracking-wider font-semibold">
                     <tr>
                         <th class="py-3.5 px-4">Shipment #</th>
@@ -184,4 +185,3 @@
 
 </div>
 @endsection
-
