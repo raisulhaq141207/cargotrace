@@ -10,6 +10,17 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_login_form_uses_https_behind_a_forwarding_proxy(): void
+    {
+        $this->withServerVariables([
+            'HTTP_HOST' => 'cargotrace.example',
+            'HTTP_X_FORWARDED_HOST' => 'cargotrace.example',
+            'HTTP_X_FORWARDED_PROTO' => 'https',
+        ])->get('/login')
+            ->assertOk()
+            ->assertSee('action="https://cargotrace.example/login"', false);
+    }
+
     public function test_user_can_login_with_valid_credentials_via_web(): void
     {
         $user = User::factory()->create([
@@ -94,4 +105,3 @@ class AuthTest extends TestCase
         ]);
     }
 }
-
