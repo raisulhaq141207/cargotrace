@@ -91,9 +91,14 @@
                     <i class="fa-solid fa-triangle-exclamation"></i>
                     <span>Peringatan Cuaca</span>
                     <span id="weatherWarningCount" class="ml-auto rounded-full bg-rose-600 px-1.5 py-0.5 text-[8px] text-white">0</span>
+                    <button id="weatherWarningToggle" type="button" onclick="toggleWeatherWarningPanel()" aria-expanded="true" aria-controls="weatherWarningContent" aria-label="Ciutkan daftar peringatan" title="Ciutkan daftar peringatan" class="flex h-7 w-7 items-center justify-center rounded-lg text-rose-700 transition hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-300">
+                        <i id="weatherWarningToggleIcon" class="fa-solid fa-chevron-up"></i>
+                    </button>
                 </div>
-                <p id="weatherWarningStatus" class="px-3 py-2 text-[9px] text-slate-500">Aktifkan lapisan Cuaca untuk memeriksa seluruh peta.</p>
-                <div id="weatherWarningList" class="max-h-36 overflow-y-auto divide-y divide-slate-100"></div>
+                <div id="weatherWarningContent">
+                    <p id="weatherWarningStatus" class="px-3 py-2 text-[9px] text-slate-500">Aktifkan lapisan Cuaca untuk memeriksa seluruh peta.</p>
+                    <div id="weatherWarningList" class="max-h-36 overflow-y-auto divide-y divide-slate-100"></div>
+                </div>
             </div>
 
             <!-- Floating Legend Overlay -->
@@ -379,6 +384,7 @@
         const weatherMarkers = L.layerGroup();
         const weatherCache = new Map();
         const weatherWarnings = [];
+        let weatherWarningPanelCollapsed = false;
         let globalWeatherScanned = false;
         let globalWeatherScan = null;
         let globalWeatherFailureCount = 0;
@@ -418,6 +424,7 @@
             if (!panel || !list || !count) return;
 
             panel.classList.remove('hidden');
+            document.getElementById('weatherWarningContent')?.classList.toggle('hidden', weatherWarningPanelCollapsed);
             count.textContent = weatherWarnings.length;
             list.innerHTML = weatherWarnings.map(warning => `
                 <button type="button" onclick="focusWeatherWarning(${warning.latitude}, ${warning.longitude})" class="block w-full px-3 py-2 text-left transition hover:bg-rose-50">
@@ -439,6 +446,21 @@
             } else if (status) {
                 status.textContent = 'Aktifkan lapisan Cuaca untuk memeriksa seluruh peta.';
             }
+        };
+
+        window.toggleWeatherWarningPanel = function() {
+            const content = document.getElementById('weatherWarningContent');
+            const button = document.getElementById('weatherWarningToggle');
+            const icon = document.getElementById('weatherWarningToggleIcon');
+            if (!content || !button || !icon) return;
+
+            weatherWarningPanelCollapsed = !weatherWarningPanelCollapsed;
+            content.classList.toggle('hidden', weatherWarningPanelCollapsed);
+            button.setAttribute('aria-expanded', String(!weatherWarningPanelCollapsed));
+            button.setAttribute('aria-label', weatherWarningPanelCollapsed ? 'Buka daftar peringatan' : 'Ciutkan daftar peringatan');
+            button.setAttribute('title', weatherWarningPanelCollapsed ? 'Buka daftar peringatan' : 'Ciutkan daftar peringatan');
+            icon.classList.toggle('fa-chevron-up', !weatherWarningPanelCollapsed);
+            icon.classList.toggle('fa-chevron-down', weatherWarningPanelCollapsed);
         };
 
         window.focusWeatherWarning = function(latitude, longitude) {
