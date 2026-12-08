@@ -41,11 +41,6 @@
                 Jenis peta
             </button>
 
-            <button type="button" id="mapViewToggle" onclick="toggleMapView()" aria-pressed="true" class="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] font-semibold text-sky-700 shadow-sm transition hover:bg-sky-100">
-                <i class="fa-solid fa-map mr-1.5"></i>
-                Peta 2D
-            </button>
-
             <!-- Weather Toggle -->
             <button type="button" id="weatherToggleButton" onclick="toggleWeatherLayer()" aria-pressed="false" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[10px] font-semibold text-slate-700 shadow-sm transition hover:bg-sky-50">
                 <i class="fa-solid fa-cloud-sun mr-1.5 text-sky-600"></i>
@@ -63,8 +58,7 @@
     <!-- Main World Map Canvas (Full Viewport Height) -->
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_290px]">
         <div id="map-canvas-wrapper" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden relative" style="height: calc(100vh - 220px); min-height: 480px;">
-            <div id="worldGlobeCanvas" class="absolute inset-0 h-full w-full bg-[#06152c]" role="img" aria-label="Globe interaktif dengan rute pengiriman global"></div>
-            <div id="worldMapCanvas" class="hidden h-full w-full"></div>
+            <div id="worldMapCanvas" class="w-full h-full"></div>
 
             <!-- Map Type Picker -->
             <div id="mapTypeMenu" class="absolute right-4 top-4 z-[1000] hidden w-[min(430px,calc(100%-2rem))] rounded-2xl border border-slate-200 bg-white px-5 pb-5 pt-4 shadow-2xl">
@@ -179,7 +173,6 @@
 @endsection
 
 @push('scripts')
-<script src="https://unpkg.com/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
 <style>
     .map-preview {
         background-color: #dbeaf1;
@@ -273,7 +266,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         
         // ─────────────────────────────────────────────────────────────────
-        // 1. Initialize the 2D map and interactive 3D globe
+        // 1. Initialize Leaflet World Map
         // ─────────────────────────────────────────────────────────────────
         const worldMap = L.map('worldMapCanvas', {
             zoomControl: true,
@@ -305,123 +298,6 @@
         }
         let currentLayer = tileLayers[selectedMapType].addTo(worldMap);
 
-        const globeCanvas = document.getElementById('worldGlobeCanvas');
-        const worldMapCanvas = document.getElementById('worldMapCanvas');
-        const mapViewToggle = document.getElementById('mapViewToggle');
-        let globeInstance = null;
-        let globeAvailable = typeof window.Globe === 'function';
-        let isGlobeView = globeAvailable && localStorage.getItem('cargotrace-global-map-view') !== 'map';
-        let currentShipmentFilter = 'ALL';
-        let weatherLayerEnabled = false;
-        const globeLocationPoints = [];
-        const globeShipmentPoints = [];
-        const globeWeatherPoints = [];
-        const globeArcSegments = [];
-
-        if (globeAvailable) {
-            try {
-                globeInstance = window.Globe()(globeCanvas)
-                    .globeImageUrl('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg')
-                    .bumpImageUrl('https://unpkg.com/three-globe/example/img/earth-topology.png')
-                    .backgroundColor('rgba(6, 21, 44, 0)')
-                    .showAtmosphere(true)
-                    .atmosphereColor('#60a5fa')
-                    .atmosphereAltitude(0.18)
-                    .pointLabel(point => point.label)
-                    .pointColor(point => point.color)
-                    .pointRadius(point => point.radius)
-                    .pointAltitude(point => point.altitude)
-                    .pointResolution(12)
-                    .arcColor(arc => arc.color)
-                    .arcStroke(arc => arc.stroke)
-                    .arcAltitudeAutoScale(0.35)
-                    .arcDashLength(0.35)
-                    .arcDashGap(0.18)
-                    .arcDashAnimateTime(1800)
-                    .arcLabel(arc => arc.label)
-                    .onPointClick(point => {
-                        if (point.url) {
-                            window.location.href = point.url;
-                            return;
-                        }
-                        globeInstance.pointOfView({ lat: point.lat, lng: point.lng, altitude: 1.8 }, 900);
-                    });
-                globeInstance.controls().autoRotate = true;
-                globeInstance.controls().autoRotateSpeed = 0.28;
-                globeInstance.controls().enableZoom = true;
-                globeInstance.pointOfView({ lat: 20, lng: 10, altitude: 2.2 });
-            } catch (error) {
-                console.error('Unable to initialize the 3D world globe:', error);
-                globeAvailable = false;
-                isGlobeView = false;
-            }
-        }
-
-        if (!globeAvailable) {
-            mapViewToggle.disabled = true;
-            mapViewToggle.title = 'Globe 3D tidak tersedia. Peta 2D tetap dapat digunakan.';
-            mapViewToggle.classList.add('cursor-not-allowed', 'opacity-60');
-            mapViewToggle.innerHTML = '<i class="fa-solid fa-earth-americas mr-1.5"></i> Globe 3D tidak tersedia';
-        }
-
-        const syncGlobeData = () => {
-            if (!globeInstance) return;
-
-            const visibleShipments = shipment => {
-                if (currentShipmentFilter === 'IN_TRANSIT') return shipment.current_status === 'IN_TRANSIT';
-                if (currentShipmentFilter === 'DELAYED') return Boolean(shipment.is_delayed);
-                return true;
-            };
-            const visibleShipmentIds = new Set(
-                globeShipmentPoints.filter(point => visibleShipments(point.shipment)).map(point => point.shipment.id)
-            );
-
-            globeInstance
-                .pointsData([
-                    ...globeLocationPoints,
-                    ...globeShipmentPoints.filter(point => visibleShipments(point.shipment)),
-                    ...(weatherLayerEnabled ? globeWeatherPoints : [])
-                ])
-                .arcsData(globeArcSegments.filter(arc => visibleShipmentIds.has(arc.shipmentId)));
-        };
-
-        const setMapView = view => {
-            if (view === 'globe' && !globeAvailable) {
-                console.error('The 3D globe library is unavailable; keeping the 2D map active.');
-                return;
-            }
-
-            isGlobeView = view === 'globe';
-            globeCanvas.classList.toggle('hidden', !isGlobeView);
-            worldMapCanvas.classList.toggle('hidden', isGlobeView);
-            mapViewToggle.setAttribute('aria-pressed', String(isGlobeView));
-            if (globeAvailable) {
-                mapViewToggle.innerHTML = isGlobeView
-                    ? '<i class="fa-solid fa-map mr-1.5"></i> Peta 2D'
-                    : '<i class="fa-solid fa-earth-americas mr-1.5"></i> Globe 3D';
-            }
-            localStorage.setItem('cargotrace-global-map-view', isGlobeView ? 'globe' : 'map');
-
-            if (isGlobeView && globeInstance) {
-                const bounds = globeCanvas.getBoundingClientRect();
-                globeInstance.width(bounds.width).height(bounds.height);
-                syncGlobeData();
-            } else {
-                requestAnimationFrame(() => worldMap.invalidateSize({ pan: false }));
-            }
-        };
-
-        window.toggleMapView = function() {
-            setMapView(isGlobeView ? 'map' : 'globe');
-        };
-
-        setMapView(isGlobeView ? 'globe' : 'map');
-        window.addEventListener('resize', () => {
-            if (!isGlobeView || !globeInstance) return;
-            const bounds = globeCanvas.getBoundingClientRect();
-            globeInstance.width(bounds.width).height(bounds.height);
-        });
-
         window.changeMapLayer = function(layerName) {
             worldMap.removeLayer(currentLayer);
             currentLayer = tileLayers[layerName] || tileLayers.osm;
@@ -449,9 +325,6 @@
 
         window.resetWorldView = function() {
             worldMap.setView([20.0, 10.0], 2.5);
-            if (globeInstance) {
-                globeInstance.pointOfView({ lat: 20, lng: 10, altitude: 2.2 }, 900);
-            }
         };
 
         window.toggleWeatherLayer = function() {
@@ -460,17 +333,14 @@
 
             if (isVisible) {
                 worldMap.removeLayer(weatherMarkers);
-                weatherLayerEnabled = false;
                 button?.classList.remove('is-active');
                 button?.setAttribute('aria-pressed', 'false');
             } else {
                 worldMap.addLayer(weatherMarkers);
-                weatherLayerEnabled = true;
                 button?.classList.add('is-active');
                 button?.setAttribute('aria-pressed', 'true');
                 refreshGlobalWeatherWarnings();
             }
-            syncGlobeData();
         };
 
         // ─────────────────────────────────────────────────────────────────
@@ -483,14 +353,6 @@
             if (!loc.latitude || !loc.longitude) return;
 
             const isPort = loc.type === 'PORT';
-            globeLocationPoints.push({
-                lat: Number(loc.latitude),
-                lng: Number(loc.longitude),
-                color: isPort ? '#38bdf8' : '#fbbf24',
-                radius: isPort ? 0.2 : 0.16,
-                altitude: 0.012,
-                label: `${String(loc.name).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[character])} · ${isPort ? 'Port' : 'Hub'}`
-            });
             const iconHtml = `<div style="background-color:#0f172a; width:18px; height:18px; border-radius:50%; border:2px solid #ffffff; box-shadow:0 1px 3px rgba(0,0,0,0.4); color:#ffffff; font-size:9px; display:flex; align-items:center; justify-content:center;">
                 <i class="fa-solid ${isPort ? 'fa-anchor' : 'fa-warehouse'}"></i>
             </div>`;
@@ -602,9 +464,6 @@
 
         window.focusWeatherWarning = function(latitude, longitude) {
             worldMap.flyTo([latitude, longitude], Math.max(worldMap.getZoom(), 5), { duration: 0.8 });
-            if (globeInstance && isGlobeView) {
-                globeInstance.pointOfView({ lat: latitude, lng: longitude, altitude: 1.8 }, 900);
-            }
         };
 
         const fetchLiveWeather = async (latitude, longitude) => {
@@ -684,15 +543,6 @@
                 `)
                 .addTo(weatherMarkers);
 
-            globeWeatherPoints.push({
-                lat: Number(latitude),
-                lng: Number(longitude),
-                color: isWeatherAlert ? '#fb7185' : '#7dd3fc',
-                radius: isWeatherAlert ? 0.24 : 0.14,
-                altitude: 0.018,
-                label: `${escapeMapHtml(shipmentNumber)} · ${Number.isFinite(temperature) ? `${temperature.toFixed(1)}°C` : 'Weather'}${warningReason ? ` · ${warningReason}` : ''}`
-            });
-            syncGlobeData();
         };
 
         const addGlobalWeatherWarning = (latitude, longitude, weather, reason) => {
@@ -732,15 +582,6 @@
                 `)
                 .addTo(weatherMarkers);
 
-            globeWeatherPoints.push({
-                lat: Number(latitude),
-                lng: Number(longitude),
-                color: '#fb7185',
-                radius: 0.24,
-                altitude: 0.018,
-                label: `${escapeMapHtml(reason)} · ${latitude.toFixed(1)}, ${longitude.toFixed(1)}`
-            });
-            syncGlobeData();
         };
 
         const refreshGlobalWeatherWarnings = () => {
@@ -847,28 +688,6 @@
 
             // Draw route polyline
             const lineColor = isDelayed ? '#ef4444' : (status === 'DELIVERED' ? '#10b981' : '#0284c7');
-            for (let index = 0; index < routeCoords.length - 1; index += 1) {
-                globeArcSegments.push({
-                    shipmentId: s.id,
-                    startLat: Number(routeCoords[index][0]),
-                    startLng: Number(routeCoords[index][1]),
-                    endLat: Number(routeCoords[index + 1][0]),
-                    endLng: Number(routeCoords[index + 1][1]),
-                    color: lineColor,
-                    stroke: isDelayed ? 0.8 : 0.55,
-                    label: `${escapeMapHtml(s.shipment_number)} · ${escapeMapHtml(s.origin.city)} → ${escapeMapHtml(s.destination.city)}`
-                });
-            }
-            globeShipmentPoints.push({
-                shipment: s,
-                lat: Number(vesselLat),
-                lng: Number(vesselLng),
-                color: lineColor,
-                radius: isDelayed ? 0.27 : 0.2,
-                altitude: 0.025,
-                url: `/shipments/${s.id}`,
-                label: `${escapeMapHtml(s.shipment_number)} · ${escapeMapHtml(s.current_status)}`
-            });
             const polyline = L.polyline(routeCoords, {
                 color: lineColor,
                 weight: isDelayed ? 3 : 2.5,
@@ -926,13 +745,11 @@
                 marker: vesselMarker
             });
         });
-        syncGlobeData();
 
         // ─────────────────────────────────────────────────────────────────
         // 4. Filtering Logic (All, In Transit, Delayed)
         // ─────────────────────────────────────────────────────────────────
         window.filterMap = function(filterType) {
-            currentShipmentFilter = filterType;
             // Update button styles
             ['btn-all', 'btn-transit', 'btn-delayed'].forEach(id => {
                 const btn = document.getElementById(id);
@@ -963,7 +780,6 @@
                     if (worldMap.hasLayer(item.marker)) worldMap.removeLayer(item.marker);
                 }
             });
-            syncGlobeData();
         };
 
     });
