@@ -1,0 +1,237 @@
+PANDUAN INSTALASI CARGOTRACE
+============================
+
+Disusun oleh : Raisul Haq
+NIM          : 250180039
+
+Panduan ini menjelaskan instalasi dan menjalankan CargoTrace secara lokal di
+Windows menggunakan XAMPP dan SQLite.
+
+
+1. KEBUTUHAN
+------------
+
+- Windows 10/11
+- XAMPP dengan PHP 8.2 atau lebih baru
+- Composer 2
+- Git (opsional, jika mengambil source dari GitHub)
+- Koneksi internet saat memasang dependency Composer dan memuat peta/layanan
+  eksternal
+
+CargoTrace menggunakan Laravel 11, PHP, Blade, Tailwind CSS melalui CDN,
+Leaflet.js, dan SQLite. Instalasi Node.js / npm tidak diperlukan untuk
+menjalankan versi ini.
+
+
+2. AMBIL SOURCE CODE
+--------------------
+
+Pilih salah satu cara berikut.
+
+A. Menggunakan Git:
+
+1. Buka PowerShell.
+2. Masuk ke folder tempat project akan disimpan, contoh:
+
+   cd C:\Users\LENOVO\Downloads
+
+3. Clone repository:
+
+   git clone https://github.com/raisulhaq141207/cargotrace.git
+
+4. Masuk ke folder project:
+
+   cd cargotrace
+
+B. Menggunakan file ZIP:
+
+1. Download ZIP repository CargoTrace dari GitHub.
+2. Extract ZIP ke folder yang mudah ditemukan.
+3. Buka PowerShell di folder hasil extract.
+
+Semua perintah pada langkah berikutnya dijalankan dari folder utama project,
+yaitu folder yang berisi file artisan dan composer.json.
+
+
+3. PERIKSA PHP DAN COMPOSER
+---------------------------
+
+Pastikan XAMPP terpasang di C:\xampp. Periksa PHP:
+
+   C:\xampp\php\php.exe -v
+
+Periksa Composer:
+
+   composer --version
+
+Jika PHP berada di lokasi lain, sesuaikan path PHP pada perintah berikutnya
+atau tambahkan folder PHP tersebut ke PATH Windows.
+
+
+4. PASANG DEPENDENCY PHP
+------------------------
+
+Di PowerShell, dari folder utama project, jalankan:
+
+   composer install
+
+Perintah ini memasang package Laravel yang tercantum di composer.lock dan
+membuat folder vendor jika belum ada.
+
+Jika perintah composer tidak ditemukan, pasang Composer untuk Windows dan
+pastikan installer Composer menunjuk ke PHP XAMPP, biasanya:
+
+   C:\xampp\php\php.exe
+
+
+5. SIAPKAN FILE KONFIGURASI
+---------------------------
+
+Jika file .env belum ada, buat salinan dari template:
+
+   Copy-Item .env.example .env
+
+Buat application key:
+
+   C:\xampp\php\php.exe artisan key:generate
+
+Pengaturan lokal pada .env.example menggunakan SQLite. Pastikan konfigurasi
+database tetap:
+
+   DB_CONNECTION=sqlite
+
+Lokasi database default:
+
+   database\database.sqlite
+
+Repository ini sudah menyertakan file SQLite. Untuk database kosong yang
+benar-benar baru, buat file hanya jika belum tersedia:
+
+   if (!(Test-Path database\database.sqlite)) { New-Item -ItemType File database\database.sqlite }
+
+Jangan hapus atau menimpa file database yang sudah berisi data.
+
+
+6. SIAPKAN TABEL DAN DATA DEMO
+------------------------------
+
+Jalankan migrasi untuk membuat tabel yang belum tersedia:
+
+   C:\xampp\php\php.exe artisan migrate
+
+Untuk database baru/kosong, tambahkan akun dan data contoh satu kali:
+
+   C:\xampp\php\php.exe artisan db:seed
+
+PENTING:
+- Jangan menjalankan db:seed berulang kali. Seeder menambahkan data demo dan
+  beberapa catatan aktivitas.
+- Jangan menjalankan migrate:fresh pada database yang berisi data. Perintah
+  tersebut menghapus semua tabel dan data.
+- Jika database yang disertakan sudah memiliki data demo, lewati langkah
+  db:seed.
+
+
+7. JALANKAN WEBSITE
+-------------------
+
+Cara A - menggunakan file batch:
+
+1. Klik dua kali run-server.bat dari folder project.
+2. Biarkan jendela server terbuka.
+3. Buka browser ke:
+
+   http://localhost:8000
+
+Cara B - menggunakan PowerShell:
+
+   C:\xampp\php\php.exe -c .\php.ini artisan serve --host=127.0.0.1 --port=8000
+
+Kemudian buka:
+
+   http://127.0.0.1:8000
+
+Untuk menghentikan server, tekan Ctrl+C pada jendela terminal/server.
+
+
+8. AKUN DEMO
+------------
+
+Jika data demo sudah di-seed, akun contoh:
+
+Admin:
+   Email    : admin@cargotrace.com
+   Password : password
+
+Operator:
+   Email    : operator@cargotrace.com
+   Password : password
+
+Customer:
+   Email    : customer@cargotrace.com
+   Password : password
+
+Akun tersebut untuk demonstrasi lokal. Jangan menggunakan password demo untuk
+server publik. Gunakan akun dengan password kuat pada deployment publik.
+
+
+9. PERINTAH TAMBAHAN
+--------------------
+
+Menjalankan test:
+
+   C:\xampp\php\php.exe -c .\php.ini artisan test
+
+Atau klik dua kali run-tests.bat.
+
+Menjalankan simulator aktivitas pengiriman secara berkala:
+
+   C:\xampp\php\php.exe -c .\php.ini artisan cargotrace:simulate --loop=10
+
+Simulator berjalan sampai dihentikan dengan Ctrl+C. Gunakan terminal terpisah
+dari terminal server web.
+
+
+10. MASALAH UMUM
+----------------
+
+"could not find driver" atau masalah SQLite:
+- Pastikan ekstensi pdo_sqlite aktif di konfigurasi PHP yang digunakan.
+- File php.ini project mengarah ke ekstensi XAMPP di C:\xampp\php\ext.
+- Periksa modul PHP dengan:
+
+  C:\xampp\php\php.exe -c .\php.ini -m
+
+  Pastikan daftar modul memuat pdo_sqlite dan sqlite3.
+
+"No application encryption key has been specified":
+- Jalankan:
+
+  C:\xampp\php\php.exe artisan key:generate
+
+- Pastikan file .env berada di folder utama project.
+
+"Database file does not exist":
+- Pastikan database\database.sqlite tersedia.
+- Jika belum ada, buat file kosong sesuai langkah 5, lalu jalankan migrate.
+
+Halaman tidak bisa dibuka:
+- Pastikan jendela server masih berjalan.
+- Pastikan URL menggunakan port yang ditampilkan server, biasanya 8000.
+- Jika port 8000 sedang dipakai, jalankan server dengan port lain, contoh:
+
+  C:\xampp\php\php.exe artisan serve --host=127.0.0.1 --port=8010
+
+  Lalu buka http://127.0.0.1:8010.
+
+Peta atau data cuaca tidak muncul:
+- Pastikan perangkat terhubung ke internet.
+- Peta Leaflet dan beberapa layanan data eksternal memerlukan koneksi internet.
+
+
+SELESAI
+-------
+
+CargoTrace kini berjalan secara lokal di komputer. Hosting publik adalah proses
+terpisah dari instalasi lokal ini. Jangan membagikan file .env, APP_KEY, atau
+kredensial database.
